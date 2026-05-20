@@ -26,7 +26,7 @@ internal class VideoWriter(IScopedSettingsProvider settingsProvider, IExternalPr
         {
             foreach (var frame in frames)
             {
-                ffmpegInput.Write(frame.Bytes);
+                frame.WriteBytesTo(ffmpegInput);
                 frameIndex++;
             }
         }
