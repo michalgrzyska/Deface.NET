@@ -60,17 +60,21 @@ internal class UltraFaceDetector : OnnxDetectorBase<Input, Output>, IUltraFaceDe
             var pixels = (byte*)resized.GetPixels();
 
             var totalPixels = Height * Width;
-            var offsetR = 0;
             var offsetG = totalPixels;
             var offsetB = 2 * totalPixels;
+            const float normalizationScale = 1f / 128f;
+
+            var indexR = 0;
+            var indexG = offsetG;
+            var indexB = offsetB;
+            var pixel = pixels;
 
             for (int i = 0; i < totalPixels; i++)
             {
-                byte* pixel = pixels + i * 4;
-
-                imageData[offsetR + i] = (pixel[0] - 127) / 128f;
-                imageData[offsetG + i] = (pixel[1] - 127) / 128f;
-                imageData[offsetB + i] = (pixel[2] - 127) / 128f;
+                imageData[indexR++] = (pixel[0] - 127f) * normalizationScale;
+                imageData[indexG++] = (pixel[1] - 127f) * normalizationScale;
+                imageData[indexB++] = (pixel[2] - 127f) * normalizationScale;
+                pixel += 4;
             }
         }
     }
