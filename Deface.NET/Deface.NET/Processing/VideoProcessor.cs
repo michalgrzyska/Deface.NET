@@ -7,6 +7,7 @@ using Deface.NET.Processing.Models;
 using Deface.NET.VideoIO.Helpers;
 using Deface.NET.VideoIO.Interfaces;
 using Deface.NET.VideoIO.Models;
+using System.Diagnostics;
 
 namespace Deface.NET.Processing;
 
@@ -47,6 +48,7 @@ internal sealed class VideoProcessor
     public ProcessingResult Process(string inputPath, string outputPath)
     {
         LogProcessingStarted(inputPath);
+        var stopwatch = Stopwatch.StartNew();
         var processedFrames = GetProcessedFrames(inputPath);
 
         LogSavingVideo(inputPath);
@@ -54,6 +56,8 @@ internal sealed class VideoProcessor
         var targetOutputPath = GetTargetOutputPath(outputPath, _settings.EncodingCodec);
 
         _videoWriter.WriteVideo(processedFrames.Frames, processedFrames.VideoInfo, targetOutputPath);
+        stopwatch.Stop();
+        processedFrames = processedFrames with { ProcessingTime = stopwatch.Elapsed };
 
         LogVideoProcessed(inputPath, processedFrames, targetOutputPath);
         return GetProcessingResult(inputPath, targetOutputPath, processedFrames);
@@ -65,18 +69,26 @@ internal sealed class VideoProcessor
         progressLogger.Start();
 
         var videoReadResult = _videoReader.ReadVideo(inputPath);
-        List<Frame> processedFrames = [];
+        var processedFrames = ProcessFrames(videoReadResult.Frames, videoReadResult.VideoInfo, progressLogger);
 
-        for (var i = 0; i < videoReadResult.Frames.Count; i++)
+        return new(processedFrames, videoReadResult.VideoInfo, TimeSpan.Zero);
+    }
+
+    private IEnumerable<Frame> ProcessFrames(IEnumerable<byte[]> frames, VideoInfo videoInfo, DProgressLogger<IDefaceService> progressLogger)
+    {
+        var frameIndex = 0;
+
+        foreach (var frameBytes in frames)
         {
-            var processedFrame = ProcessFrame(videoReadResult.Frames[i], videoReadResult.VideoInfo, i);
-            processedFrames.Add(processedFrame);
+            frameIndex++;
+            using var processedFrame = ProcessFrame(frameBytes, videoInfo, frameIndex - 1);
 
-            progressLogger.Log(i + 1, "Processing video frames", videoReadResult.Frames.Count);
+            progressLogger.Log(frameIndex, "Processing video frames", videoInfo.TotalFrames);
+
+            yield return processedFrame;
         }
 
-        var processingTime = progressLogger.Stop();
-        return new(processedFrames, videoReadResult.VideoInfo, processingTime);
+        progressLogger.Stop();
     }
 
     private static string GetTargetOutputPath(string outputPath, EncodingCodec encodingCodec)
@@ -89,12 +101,27 @@ internal sealed class VideoProcessor
     {
         var frame = _frameCreator.FromBgraArray(frameBytes, videoInfo.Width, videoInfo.Height);
 
-        if (index % _settings.RunDetectionEachNFrames == 0)
+        try
         {
-            _lastDetectedObjects = _detector.Detect(frame, _settings);
-        }
+            if (index % _settings.RunDetectionEachNFrames == 0)
+            {
+                _lastDetectedObjects = _detector.Detect(frame, _settings);
+            }
 
-        return _shapeDrawerProvider.ShapeDrawer.Draw(frame, _lastDetectedObjects);
+            var processedFrame = _shapeDrawerProvider.ShapeDrawer.Draw(frame, _lastDetectedObjects);
+
+            if (!ReferenceEquals(frame, processedFrame))
+            {
+                frame.Dispose();
+            }
+
+            return processedFrame;
+        }
+        catch
+        {
+            frame.Dispose();
+            throw;
+        }
     }
 
     private ProcessingResult GetProcessingResult(string inputPath, string outputPath, ProcessedFrames processedFrames)

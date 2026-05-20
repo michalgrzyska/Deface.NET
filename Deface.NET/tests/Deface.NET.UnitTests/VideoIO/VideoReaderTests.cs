@@ -25,7 +25,8 @@ public class VideoReaderTests(SettingsFixture settingsFixture)
 
         // Act
 
-        videoReader.ReadVideo("whateva");
+        var result = videoReader.ReadVideo("whateva");
+        result.Frames.ToList();
 
         // Assert
 

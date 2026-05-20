@@ -43,7 +43,8 @@ internal class UltraFaceDetector : OnnxDetectorBase<Input, Output>, IUltraFaceDe
 
     private static float[] PreprocessImage(Frame frame)
     {
-        var resized = (SKBitmap)frame.AsRescaledWithPadding(Width, Height);
+        using var resizedFrame = frame.AsRescaledWithPadding(Width, Height);
+        var resized = (SKBitmap)resizedFrame;
         var imageData = new float[1 * 3 * Height * Width];
 
         unsafe

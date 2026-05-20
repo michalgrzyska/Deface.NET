@@ -1,3 +1,3 @@
 ﻿namespace Deface.NET.VideoIO.Models;
 
-internal record VideoReadResult(List<byte[]> Frames, VideoInfo VideoInfo);
+internal record VideoReadResult(IEnumerable<byte[]> Frames, VideoInfo VideoInfo);

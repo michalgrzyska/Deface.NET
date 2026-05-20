@@ -20,10 +20,8 @@ internal class VideoStreamProcessor
         _rolloverBuffer = new byte[_frameSize];
     }
 
-    public List<byte[]> ReadAllFrames(Stream stream)
+    public IEnumerable<byte[]> ReadFrames(Stream stream)
     {
-        List<byte[]> frames = [];
-
         while (true)
         {
             var bytesRead = stream.Read(_buffer, _totalBytesRead, _frameSize - _totalBytesRead);
@@ -38,11 +36,14 @@ internal class VideoStreamProcessor
             while (_totalBytesRead >= _frameSize)
             {
                 var frame = GetFrame();
-                frames.Add(frame);
+                yield return frame;
             }
         }
+    }
 
-        return frames;
+    public List<byte[]> ReadAllFrames(Stream stream)
+    {
+        return ReadFrames(stream).ToList();
     }
 
     private byte[] GetFrame()
