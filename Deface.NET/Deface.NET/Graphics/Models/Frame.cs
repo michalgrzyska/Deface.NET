@@ -13,6 +13,12 @@ internal sealed class Frame : IDisposable, ISize
     public int Height => _bitmap.Height;
     public byte[] Bytes => _bitmap.Bytes;
 
+    public unsafe void WriteBytesTo(Stream stream)
+    {
+        var bytes = new ReadOnlySpan<byte>((void*)_bitmap.GetPixels(), _bitmap.ByteCount);
+        stream.Write(bytes);
+    }
+
     private Frame(SKBitmap bitmap)
     {
         _bitmap = bitmap;

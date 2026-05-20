@@ -65,7 +65,7 @@ public static class DependencyInjection
     {
         services.AddSingleton<ISettingsProvider, SettingsProvider>();
 
-        using var tempProvider = services.BuildServiceProvider();
+        using var tempProvider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = false });
         var settingsProvider = tempProvider.GetRequiredService<ISettingsProvider>();
 
         settingsProvider.Initialize(builder);

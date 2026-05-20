@@ -4,11 +4,16 @@
     <Platform Name="x64" />
   </Configurations>
   <Folder Name="/Solution Items/">
+    <File Path="../.github/workflows/nuget-publish.yml" />
+    <File Path="../.github/workflows/tests.yml" />
     <File Path="Directory.Packages.props" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Deface.NET.UnitTests/code-coverage-report.ps1" />
     <File Path="tests/dockerfile" />
+    <Project Path="tests/Deface.NET.Benchmarks/Deface.NET.Benchmarks.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
     <Project Path="tests/Deface.NET.IntegrationTests/Deface.NET.IntegrationTests.csproj" />
     <Project Path="tests/Deface.NET.PerformanceTestRunner/Deface.NET.PerformanceTestRunner.csproj" />
     <Project Path="tests/Deface.NET.Playground/Deface.NET.Playground.csproj" />

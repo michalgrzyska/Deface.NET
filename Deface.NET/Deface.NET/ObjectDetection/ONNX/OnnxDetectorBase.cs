@@ -1,6 +1,7 @@
 ﻿using Deface.NET.Configuration.MLHardware;
 using Deface.NET.ObjectDetection.ONNX.Exceptions;
 using Microsoft.ML;
+using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.Transforms.Onnx;
 using System.Diagnostics.CodeAnalysis;
 
@@ -17,11 +18,13 @@ internal abstract class OnnxDetectorBase<TInput, TOutput>
     protected readonly string[] _inputColumnNames;
     protected readonly string[] _outputColumnNames;
     protected readonly string _modelFile;
+    protected readonly Settings _settings;
 
     public OnnxDetectorBase(IOnnxProvider onnxProvider, Settings settings, string modelFile)
     {
         _onnxProvider = onnxProvider;
         _modelFile = modelFile;
+        _settings = settings;
 
         _inputColumnNames = ColumnNameHelper.GetColumnNamesFrom<TInput>();
         _outputColumnNames = ColumnNameHelper.GetColumnNamesFrom<TOutput>();
@@ -49,6 +52,59 @@ internal abstract class OnnxDetectorBase<TInput, TOutput>
         {
             throw new InvalidOperationException(e.Message, e);
         }
+    }
+
+    protected InferenceSession GetInferenceSession()
+    {
+        try
+        {
+            var options = _settings.Hardware.Type switch
+            {
+                HardwareType.CUDA => GetCudaSessionOptions(_settings.Hardware.GpuDeviceId!.Value),
+                HardwareType.CPU => GetCpuSessionOptions(),
+
+                _ => throw new NotImplementedException(),
+            };
+
+            return new(_modelFile, options);
+        }
+        catch (Exception e)
+        when (e is GpuUnavailableException || e is GpuIdNotFoundException || e is CpuUnavailableException)
+        {
+            throw new InvalidOperationException(e.Message, e);
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
+    private SessionOptions GetCudaSessionOptions(int gpuId)
+    {
+        if (!_onnxProvider.IsGpuAvailable())
+        {
+            throw new GpuUnavailableException();
+        }
+
+        try
+        {
+            var options = new SessionOptions();
+            options.AppendExecutionProvider_CUDA(gpuId);
+
+            return options;
+        }
+        catch (InvalidOperationException)
+        {
+            throw new GpuIdNotFoundException(gpuId);
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
+    private SessionOptions GetCpuSessionOptions()
+    {
+        if (!_onnxProvider.IsCpuAvailable())
+        {
+            throw new CpuUnavailableException();
+        }
+
+        return new();
     }
 
     [ExcludeFromCodeCoverage]

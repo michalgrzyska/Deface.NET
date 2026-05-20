@@ -2,14 +2,20 @@
 using Deface.NET.Configuration.Provider.Interfaces;
 using Deface.NET.Graphics.Models;
 using Deface.NET.ObjectDetection.ONNX;
-using Microsoft.ML;
+using Microsoft.ML.OnnxRuntime;
+using Microsoft.ML.OnnxRuntime.Tensors;
 using SkiaSharp;
+using System.Buffers;
 
 namespace Deface.NET.ObjectDetection.UltraFace;
 
 internal class UltraFaceDetector : OnnxDetectorBase<Input, Output>, IUltraFaceDetector
 {
-    private readonly PredictionEngine<Input, Output> _predictionEngine;
+    private readonly InferenceSession _session;
+    private readonly Tensor<float> _inputTensor;
+    private readonly IReadOnlyCollection<NamedOnnxValue> _inputs;
+    private readonly object _inferenceLock = new();
+    private readonly float[] _imageBuffer = new float[1 * 3 * Height * Width];
 
     private const int Width = 640;
     private const int Height = 480;
@@ -19,57 +25,73 @@ internal class UltraFaceDetector : OnnxDetectorBase<Input, Output>, IUltraFaceDe
     public UltraFaceDetector(IOnnxProvider onnxProvider, ISettingsProvider settingsProvider, IAppFiles appFiles)
         : base(onnxProvider, settingsProvider.Settings, appFiles.UltraFaceONNX)
     {
-        _predictionEngine = GetPredictionEngine();
+        _session = GetInferenceSession();
+        _inputTensor = new DenseTensor<float>(_imageBuffer, [1, 3, Height, Width]);
+        _inputs = [NamedOnnxValue.CreateFromTensor(UltraFaceConstants.Input, _inputTensor)];
     }
 
     public List<DetectedObject> Detect(Frame frame, Settings settings)
     {
-        var preprocessedImage = PreprocessImage(frame);
-        Input input = new(preprocessedImage);
+        lock (_inferenceLock)
+        {
+            PreprocessImage(frame, _imageBuffer);
 
-        var output = _predictionEngine.Predict(input);
-        var result = PostProcess(output.Scores, output.Boxes, frame.Width, frame.Height, settings.FaceThreshold);
+            using var outputs = _session.Run(_inputs);
+            var scores = GetOutputTensorBuffer(outputs, UltraFaceConstants.Scores);
+            var boxes = GetOutputTensorBuffer(outputs, UltraFaceConstants.Boxes);
+            var result = PostProcess(scores, boxes, frame.Width, frame.Height, settings.FaceThreshold);
 
-        return result;
+            return result;
+        }
     }
 
-    public void Dispose() => _predictionEngine.Dispose();
-
-    private PredictionEngine<Input, Output> GetPredictionEngine()
+    public void Dispose()
     {
-        var model = _pipeline.Fit(_mlContext.Data.LoadFromEnumerable(new List<Input>()));
-        return _mlContext.Model.CreatePredictionEngine<Input, Output>(model);
+        _session.Dispose();
     }
 
-    private static float[] PreprocessImage(Frame frame)
+    private static void PreprocessImage(Frame frame, float[] imageData)
     {
         using var resizedFrame = frame.AsRescaledWithPadding(Width, Height);
         var resized = (SKBitmap)resizedFrame;
-        var imageData = new float[1 * 3 * Height * Width];
 
         unsafe
         {
             var pixels = (byte*)resized.GetPixels();
 
             var totalPixels = Height * Width;
-            var offsetR = 0;
             var offsetG = totalPixels;
             var offsetB = 2 * totalPixels;
+            const float normalizationScale = 1f / 128f;
+
+            var indexR = 0;
+            var indexG = offsetG;
+            var indexB = offsetB;
+            var pixel = pixels;
 
             for (int i = 0; i < totalPixels; i++)
             {
-                byte* pixel = pixels + i * 4;
-
-                imageData[offsetR + i] = (pixel[0] - 127) / 128f;
-                imageData[offsetG + i] = (pixel[1] - 127) / 128f;
-                imageData[offsetB + i] = (pixel[2] - 127) / 128f;
+                imageData[indexR++] = (pixel[0] - 127f) * normalizationScale;
+                imageData[indexG++] = (pixel[1] - 127f) * normalizationScale;
+                imageData[indexB++] = (pixel[2] - 127f) * normalizationScale;
+                pixel += 4;
             }
         }
-
-        return imageData;
     }
 
-    private static List<DetectedObject> PostProcess(float[] scores, float[] boxes, int originalW, int originalH, float confidenceThreshold)
+    private static ReadOnlySpan<float> GetOutputTensorBuffer(IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs, string name)
+    {
+        var tensor = outputs.First(x => x.Name == name).AsTensor<float>();
+
+        if (tensor is DenseTensor<float> denseTensor)
+        {
+            return denseTensor.Buffer.Span;
+        }
+
+        return tensor.ToArray();
+    }
+
+    private static List<DetectedObject> PostProcess(ReadOnlySpan<float> scores, ReadOnlySpan<float> boxes, int originalW, int originalH, float confidenceThreshold)
     {
         List<DetectedObject> faces = [];
         var numBoxes = scores.Length / 2;

@@ -1,6 +1,12 @@
 ﻿using Deface.NET;
 using Deface.NET.TestResources;
 
+var inputPath = Path.Combine(AppContext.BaseDirectory, TestResources.Video_Short_640_360_24fps);
+var outputDirectory = Path.Combine(Path.GetTempPath(), "Deface.NET.Playground");
+Directory.CreateDirectory(outputDirectory);
+
+var outputPath = Path.Combine(outputDirectory, "result.mp4");
+
 IDefaceService defaceService = DefaceProvider.GetDefaceService(options =>
 {
     options.AnonimizationMethod = AnonimizationMethod.Color(255, 0, 0);
@@ -14,5 +20,5 @@ IDefaceService defaceService = DefaceProvider.GetDefaceService(options =>
 
 });
 
-var result = defaceService.ProcessVideo(TestResources.Video_Short_640_360_24fps, "C://Test//result.mp4");
+var result = defaceService.ProcessVideo(inputPath, outputPath);
 //var result = defaceService.ProcessImage(TestResources.Car1, "C://result.jpg");
