@@ -4,6 +4,8 @@
     <Platform Name="x64" />
   </Configurations>
   <Folder Name="/Solution Items/">
+    <File Path="../.github/workflows/nuget-publish.yml" />
+    <File Path="../.github/workflows/tests.yml" />
     <File Path="Directory.Packages.props" />
   </Folder>
   <Folder Name="/tests/">
