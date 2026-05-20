@@ -27,7 +27,7 @@ internal class MosaicShapeDrawer(Settings settings) : IShapeDrawer
 
             roiCanvas.DrawBitmap(bitmap, rect, new SKRect(0, 0, roiBitmap.Width, roiBitmap.Height));
 
-            var mosaicBitmap = CreateMosaic(roiBitmap, mosaicW, mosaicH);
+            using var mosaicBitmap = CreateMosaic(roiBitmap, mosaicW, mosaicH);
 
             if (_settings.AnonimizationShape == AnonimizationShape.Rectangle)
             {
@@ -38,7 +38,7 @@ internal class MosaicShapeDrawer(Settings settings) : IShapeDrawer
             }
             else if (_settings.AnonimizationShape == AnonimizationShape.Ellipse)
             {
-                var path = new SKPath();
+                using var path = new SKPath();
                 path.AddOval(rect);
 
                 canvas.Save();

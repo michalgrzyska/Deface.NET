@@ -53,7 +53,7 @@ public class VideoProcessorTests
 
         _detector.Received(framesCount).Detect(Arg.Any<Frame>(), Arg.Any<Settings>());
         shapeDrawer.Received(framesCount).Draw(Arg.Any<Frame>(), Arg.Any<List<DetectedObject>>());
-        _videoWriter.Received(1).WriteVideo(Arg.Any<List<Frame>>(), Arg.Any<VideoInfo>(), Arg.Any<string>());
+        _videoWriter.Received(1).WriteVideo(Arg.Any<IEnumerable<Frame>>(), Arg.Any<VideoInfo>(), Arg.Any<string>());
         _videoReader.Received(1).ReadVideo(Arg.Any<string>());
     }
 
@@ -114,6 +114,10 @@ public class VideoProcessorTests
         _logger
             .GetProgressLogger()
             .Returns(new DProgressLogger<IDefaceService>(Substitute.For<ILogger<IDefaceService>>(), LoggingLevel.None));
+
+        _videoWriter
+            .When(x => x.WriteVideo(Arg.Any<IEnumerable<Frame>>(), Arg.Any<VideoInfo>(), Arg.Any<string>()))
+            .Do(x => x.ArgAt<IEnumerable<Frame>>(0).ToList());
     }
 
     private VideoProcessor GetVideoProcessor(Action<Settings>? action = null)

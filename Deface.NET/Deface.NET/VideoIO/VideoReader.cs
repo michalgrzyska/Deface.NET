@@ -20,13 +20,22 @@ internal class VideoReader
     {
         var videoInfo = _videoInfoProvider.GetInfo(videoFilePath);
 
+        return new(ReadFrames(videoInfo), videoInfo);
+    }
+
+    private IEnumerable<byte[]> ReadFrames(VideoInfo videoInfo)
+    {
         using var process = GetFfmpegProcess(videoInfo);
         process.Start();
 
         VideoStreamProcessor processor = new(videoInfo);
-        var frames = processor.ReadAllFrames(process.OutputStream);
 
-        return new(frames, videoInfo);
+        foreach (var frame in processor.ReadFrames(process.OutputStream))
+        {
+            yield return frame;
+        }
+
+        process.WaitForExit();
     }
 
     private IExternalProcess GetFfmpegProcess(VideoInfo videoInfo)

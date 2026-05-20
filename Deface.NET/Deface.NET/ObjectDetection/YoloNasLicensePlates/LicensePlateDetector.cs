@@ -44,7 +44,8 @@ internal class LicensePlateDetector : OnnxDetectorBase<Input, Output>, ILicenseP
     }
     private static float[] PreprocessImage(Frame frame)
     {
-        var resized = (SKBitmap)frame.AsRescaledWithPadding(Width, Height);
+        using var resizedFrame = frame.AsRescaledWithPadding(Width, Height);
+        var resized = (SKBitmap)resizedFrame;
         float[] imageData = new float[1 * 3 * Height * Width];
 
         unsafe

@@ -14,7 +14,7 @@ internal class VideoWriter(IScopedSettingsProvider settingsProvider, IExternalPr
     private readonly Settings _settings = settingsProvider.Settings;
     private readonly IExternalProcessFactory _externalProcessFactory = externalProcessFactory;
 
-    public void WriteVideo(List<Frame> frames, VideoInfo videoInfo, string outputPath)
+    public void WriteVideo(IEnumerable<Frame> frames, VideoInfo videoInfo, string outputPath)
     {
         using var ffmpegProcess = GetFfmpegProcess(videoInfo, outputPath);
         ffmpegProcess.Start();

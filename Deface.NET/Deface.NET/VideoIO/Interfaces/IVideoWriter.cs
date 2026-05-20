@@ -5,5 +5,5 @@ namespace Deface.NET.VideoIO.Interfaces;
 
 internal interface IVideoWriter
 {
-    void WriteVideo(List<Frame> frames, VideoInfo videoInfo, string outputPath);
+    void WriteVideo(IEnumerable<Frame> frames, VideoInfo videoInfo, string outputPath);
 }
