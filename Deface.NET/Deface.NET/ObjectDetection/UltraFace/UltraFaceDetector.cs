@@ -5,6 +5,7 @@ using Deface.NET.ObjectDetection.ONNX;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using SkiaSharp;
+using System.Buffers;
 
 namespace Deface.NET.ObjectDetection.UltraFace;
 
@@ -36,8 +37,8 @@ internal class UltraFaceDetector : OnnxDetectorBase<Input, Output>, IUltraFaceDe
             PreprocessImage(frame, _imageBuffer);
 
             using var outputs = _session.Run(_inputs);
-            var scores = outputs.First(x => x.Name == UltraFaceConstants.Scores).AsTensor<float>().ToArray();
-            var boxes = outputs.First(x => x.Name == UltraFaceConstants.Boxes).AsTensor<float>().ToArray();
+            var scores = GetOutputTensorBuffer(outputs, UltraFaceConstants.Scores);
+            var boxes = GetOutputTensorBuffer(outputs, UltraFaceConstants.Boxes);
             var result = PostProcess(scores, boxes, frame.Width, frame.Height, settings.FaceThreshold);
 
             return result;
@@ -74,7 +75,19 @@ internal class UltraFaceDetector : OnnxDetectorBase<Input, Output>, IUltraFaceDe
         }
     }
 
-    private static List<DetectedObject> PostProcess(float[] scores, float[] boxes, int originalW, int originalH, float confidenceThreshold)
+    private static ReadOnlySpan<float> GetOutputTensorBuffer(IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs, string name)
+    {
+        var tensor = outputs.First(x => x.Name == name).AsTensor<float>();
+
+        if (tensor is DenseTensor<float> denseTensor)
+        {
+            return denseTensor.Buffer.Span;
+        }
+
+        return tensor.ToArray();
+    }
+
+    private static List<DetectedObject> PostProcess(ReadOnlySpan<float> scores, ReadOnlySpan<float> boxes, int originalW, int originalH, float confidenceThreshold)
     {
         List<DetectedObject> faces = [];
         var numBoxes = scores.Length / 2;

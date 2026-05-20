@@ -10,6 +10,9 @@ namespace Deface.NET.ObjectDetection.YoloNasLicensePlates;
 internal class LicensePlateDetector : OnnxDetectorBase<Input, Output>, ILicensePlateDetector
 {
     private readonly PredictionEngine<Input, Output> _predictionEngine;
+    private readonly object _predictionLock = new();
+    private readonly float[] _imageBuffer = new float[1 * 3 * Height * Width];
+    private readonly Input _input;
 
     private const int Width = 640;
     private const int Height = 640;
@@ -22,17 +25,20 @@ internal class LicensePlateDetector : OnnxDetectorBase<Input, Output>, ILicenseP
         : base(onnxProvider, settingsProvider.Settings, appFiles.LicensePlatesONNX)
     {
         _predictionEngine = GetPredictionEngine();
+        _input = new(_imageBuffer);
     }
 
     public List<DetectedObject> Detect(Frame frame, Settings settings)
     {
-        var preprocessedImage = PreprocessImage(frame);
-        Input input = new(preprocessedImage);
+        lock (_predictionLock)
+        {
+            PreprocessImage(frame, _imageBuffer);
 
-        var output = _predictionEngine.Predict(input);
-        var result = PostProcess(output, frame.Width, frame.Height, settings.LicensePlateThreshold);
+            var output = _predictionEngine.Predict(_input);
+            var result = PostProcess(output, frame.Width, frame.Height, settings.LicensePlateThreshold);
 
-        return result;
+            return result;
+        }
     }
 
     public void Dispose() => _predictionEngine.Dispose();
@@ -42,11 +48,10 @@ internal class LicensePlateDetector : OnnxDetectorBase<Input, Output>, ILicenseP
         var model = _pipeline.Fit(_mlContext.Data.LoadFromEnumerable(new List<Input>()));
         return _mlContext.Model.CreatePredictionEngine<Input, Output>(model);
     }
-    private static float[] PreprocessImage(Frame frame)
+    private static void PreprocessImage(Frame frame, float[] imageData)
     {
         using var resizedFrame = frame.AsRescaledWithPadding(Width, Height);
         var resized = (SKBitmap)resizedFrame;
-        float[] imageData = new float[1 * 3 * Height * Width];
 
         unsafe
         {
@@ -66,8 +71,6 @@ internal class LicensePlateDetector : OnnxDetectorBase<Input, Output>, ILicenseP
                 imageData[offsetB + i] = p[0] / 255f; // B
             }
         }
-
-        return imageData;
     }
 
     private static List<DetectedObject> PostProcess(Output output, int originalW, int originalH, float confThreshold)

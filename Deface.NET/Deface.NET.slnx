@@ -9,6 +9,9 @@
   <Folder Name="/tests/">
     <File Path="tests/Deface.NET.UnitTests/code-coverage-report.ps1" />
     <File Path="tests/dockerfile" />
+    <Project Path="tests/Deface.NET.Benchmarks/Deface.NET.Benchmarks.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
     <Project Path="tests/Deface.NET.IntegrationTests/Deface.NET.IntegrationTests.csproj" />
     <Project Path="tests/Deface.NET.PerformanceTestRunner/Deface.NET.PerformanceTestRunner.csproj" />
     <Project Path="tests/Deface.NET.Playground/Deface.NET.Playground.csproj" />

@@ -11,6 +11,11 @@ internal class GaussianBlurShapeDrawer(Settings settings) : IShapeDrawer
 
     public Frame Draw(Frame frame, List<DetectedObject> objects)
     {
+        if (objects.Count == 0)
+        {
+            return frame;
+        }
+
         var bitmap = (SKBitmap)frame;
         var blurFactor = CalculateBlurFactor(frame);
 
