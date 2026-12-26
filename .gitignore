@@ -400,3 +400,4 @@ FodyWeavers.xsd
 # Deface custom
 
 coverageReport/
+.github/context-mode/
