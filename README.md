@@ -132,4 +132,4 @@ In case your application throws an exception about missing `.onnx` files (most l
 
 #### 4. Docker Support
 
-`nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04` image is tested inside production environment and works correctly.
+For GPU execution with `Microsoft.ML.OnnxRuntime.Gpu` 1.32+, use a **CUDA 13 + cuDNN** runtime image such as `nvidia/cuda:13.0.3-cudnn-runtime-ubuntu24.04` (or `ubuntu22.04`). Legacy releases (`OnnxRuntime <= 1.26`) used `nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04`.
