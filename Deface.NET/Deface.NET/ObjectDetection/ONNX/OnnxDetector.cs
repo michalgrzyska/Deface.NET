@@ -1,29 +1,28 @@
 using Deface.NET.Common;
 using Deface.NET.Configuration.Provider.Interfaces;
 using Deface.NET.Graphics.Models;
-using Deface.NET.ObjectDetection.ONNX;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using SkiaSharp;
 
-namespace Deface.NET.ObjectDetection.UnifiedTwoClass;
+namespace Deface.NET.ObjectDetection.ONNX;
 
-internal class UnifiedTwoClassDetector : OnnxDetectorBase<Input, Output>, IUnifiedTwoClassDetector
+internal class OnnxDetector : OnnxDetectorBase<Input, Output>, IOnnxDetector
 {
     private readonly InferenceSession _session;
     private readonly Tensor<float> _inputTensor;
     private readonly IReadOnlyCollection<NamedOnnxValue> _inputs;
     private readonly object _inferenceLock = new();
-    private readonly float[] _imageBuffer = new float[1 * 3 * UnifiedTwoClassConstants.Height * UnifiedTwoClassConstants.Width];
+    private readonly float[] _imageBuffer = new float[1 * 3 * OnnxDetectorConstants.Height * OnnxDetectorConstants.Width];
 
     private const float IouThreshold = 0.45f;
 
-    public UnifiedTwoClassDetector(IOnnxProvider onnxProvider, ISettingsProvider settingsProvider, IAppFiles appFiles)
-        : base(onnxProvider, settingsProvider.Settings, appFiles.DefaceTwoClassONNX)
+    public OnnxDetector(IOnnxProvider onnxProvider, ISettingsProvider settingsProvider, IAppFiles appFiles)
+        : base(onnxProvider, settingsProvider.Settings, appFiles.ModelONNX)
     {
         _session = GetInferenceSession();
-        _inputTensor = new DenseTensor<float>(_imageBuffer, [1, 3, UnifiedTwoClassConstants.Height, UnifiedTwoClassConstants.Width]);
-        _inputs = [NamedOnnxValue.CreateFromTensor(UnifiedTwoClassConstants.Input, _inputTensor)];
+        _inputTensor = new DenseTensor<float>(_imageBuffer, [1, 3, OnnxDetectorConstants.Height, OnnxDetectorConstants.Width]);
+        _inputs = [NamedOnnxValue.CreateFromTensor(OnnxDetectorConstants.Input, _inputTensor)];
     }
 
     public List<DetectedObject> Detect(Frame frame, Settings settings)
@@ -38,8 +37,8 @@ internal class UnifiedTwoClassDetector : OnnxDetectorBase<Input, Output>, IUnifi
             PreprocessImage(frame, _imageBuffer);
 
             using var outputs = _session.Run(_inputs);
-            var boxes = GetOutputTensorBuffer(outputs, UnifiedTwoClassConstants.Boxes);
-            var scores = GetOutputTensorBuffer(outputs, UnifiedTwoClassConstants.Scores);
+            var boxes = GetOutputTensorBuffer(outputs, OnnxDetectorConstants.Boxes);
+            var scores = GetOutputTensorBuffer(outputs, OnnxDetectorConstants.Scores);
 
             return PostProcess(boxes, scores, frame.Width, frame.Height, settings);
         }
@@ -49,13 +48,13 @@ internal class UnifiedTwoClassDetector : OnnxDetectorBase<Input, Output>, IUnifi
 
     private static void PreprocessImage(Frame frame, float[] imageData)
     {
-        using var resizedFrame = frame.AsRescaledWithPadding(UnifiedTwoClassConstants.Width, UnifiedTwoClassConstants.Height);
+        using var resizedFrame = frame.AsRescaledWithPadding(OnnxDetectorConstants.Width, OnnxDetectorConstants.Height);
         var resized = (SKBitmap)resizedFrame;
 
         unsafe
         {
             var pixels = (byte*)resized.GetPixels();
-            int total = UnifiedTwoClassConstants.Width * UnifiedTwoClassConstants.Height;
+            int total = OnnxDetectorConstants.Width * OnnxDetectorConstants.Height;
             int offsetG = total;
             int offsetB = 2 * total;
             const float scale = 1f / 255f;
@@ -96,7 +95,7 @@ internal class UnifiedTwoClassDetector : OnnxDetectorBase<Input, Output>, IUnifi
             results.AddRange(ExtractClass(
                 boxes,
                 scores,
-                UnifiedTwoClassConstants.FaceClassId,
+                OnnxDetectorConstants.FaceClassId,
                 settings.FaceThreshold,
                 originalW,
                 originalH));
@@ -107,7 +106,7 @@ internal class UnifiedTwoClassDetector : OnnxDetectorBase<Input, Output>, IUnifi
             results.AddRange(ExtractClass(
                 boxes,
                 scores,
-                UnifiedTwoClassConstants.LicensePlateClassId,
+                OnnxDetectorConstants.LicensePlateClassId,
                 settings.LicensePlateThreshold,
                 originalW,
                 originalH));
@@ -126,15 +125,15 @@ internal class UnifiedTwoClassDetector : OnnxDetectorBase<Input, Output>, IUnifi
     {
         var detections = new List<DetectedObject>();
 
-        for (int i = 0; i < UnifiedTwoClassConstants.NumAnchors; i++)
+        for (int i = 0; i < OnnxDetectorConstants.NumAnchors; i++)
         {
-            float score = scores[i * UnifiedTwoClassConstants.NumClasses + classId];
+            float score = scores[i * OnnxDetectorConstants.NumClasses + classId];
             if (score < confThreshold)
             {
                 continue;
             }
 
-            int b = i * UnifiedTwoClassConstants.BoxStride;
+            int b = i * OnnxDetectorConstants.BoxStride;
             float x1 = boxes[b + 0];
             float y1 = boxes[b + 1];
             float x2 = boxes[b + 2];
@@ -148,7 +147,7 @@ internal class UnifiedTwoClassDetector : OnnxDetectorBase<Input, Output>, IUnifi
             nms,
             originalW,
             originalH,
-            UnifiedTwoClassConstants.Width,
-            UnifiedTwoClassConstants.Height);
+            OnnxDetectorConstants.Width,
+            OnnxDetectorConstants.Height);
     }
 }

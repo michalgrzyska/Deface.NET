@@ -1,18 +1,18 @@
 using Deface.NET.Graphics.Models;
-using Deface.NET.ObjectDetection.UnifiedTwoClass;
+using Deface.NET.ObjectDetection.ONNX;
 
 namespace Deface.NET.ObjectDetection;
 
 /// <summary>
-/// Orchestrates unified 2-class object detection (faces + license plates) in a single inference pass.
+/// Orchestrates 2-class object detection (faces + license plates) in a single ONNX inference pass.
 /// </summary>
-internal class ObjectDetector(IUnifiedTwoClassDetector unifiedDetector) : IObjectDetector
+internal class ObjectDetector(IOnnxDetector onnxDetector) : IObjectDetector
 {
-    private readonly IUnifiedTwoClassDetector _unifiedDetector = unifiedDetector;
+    private readonly IOnnxDetector _onnxDetector = onnxDetector;
 
     public List<DetectedObject> Detect(Frame frame, Settings settings)
     {
-        var objects = _unifiedDetector.Detect(frame, settings);
+        var objects = _onnxDetector.Detect(frame, settings);
         return objects.Select(x => x.GetResized(settings.MaskScale)).ToList();
     }
 }

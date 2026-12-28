@@ -8,11 +8,7 @@ internal class AppFiles(IFileSystem fileSystem) : IAppFiles
 
     private readonly IFileSystem _fileSystem = fileSystem;
 
-    public string DefaceTwoClassONNX => TryGet("deface-2class.onnx");
-
-    public string LicensePlatesONNX => TryGet("license-plate-yolo-nas.onnx");
-
-    public string UltraFaceONNX => TryGet("ultraface.onnx");
+    public string ModelONNX => TryGet("deface.onnx");
 
     private string TryGet(string filename)
     {

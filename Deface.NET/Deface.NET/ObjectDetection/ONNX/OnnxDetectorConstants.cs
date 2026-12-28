@@ -1,6 +1,6 @@
-namespace Deface.NET.ObjectDetection.UnifiedTwoClass;
+namespace Deface.NET.ObjectDetection.ONNX;
 
-internal static class UnifiedTwoClassConstants
+internal static class OnnxDetectorConstants
 {
     public const string Input = "images";
     public const string Boxes = "boxes";

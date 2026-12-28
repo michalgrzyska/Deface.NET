@@ -1,6 +1,6 @@
 using Deface.NET.Graphics.Models;
 using Deface.NET.ObjectDetection;
-using Deface.NET.ObjectDetection.UnifiedTwoClass;
+using Deface.NET.ObjectDetection.ONNX;
 using Deface.NET.UnitTests._TestsConfig;
 using Deface.NET.UnitTests.Graphics.Helpers;
 using NSubstitute;
@@ -11,7 +11,7 @@ namespace Deface.NET.UnitTests.ObjectDetection;
 public class ObjectDetectorTests
 {
     private readonly SettingsFixture _settingsFixture;
-    private readonly IUnifiedTwoClassDetector _unifiedDetector;
+    private readonly IOnnxDetector _onnxDetector;
     private readonly ObjectDetector _objectDetector;
 
     private readonly List<DetectedObject> testData =
@@ -23,23 +23,23 @@ public class ObjectDetectorTests
     public ObjectDetectorTests(SettingsFixture settingsFixture)
     {
         _settingsFixture = settingsFixture;
-        _unifiedDetector = Substitute.For<IUnifiedTwoClassDetector>();
-        _objectDetector = new(_unifiedDetector);
+        _onnxDetector = Substitute.For<IOnnxDetector>();
+        _objectDetector = new(_onnxDetector);
 
-        _unifiedDetector
+        _onnxDetector
             .Detect(Arg.Any<Frame>(), Arg.Any<Settings>())
             .Returns(testData);
     }
 
     [Fact]
-    public void Detect_UnifiedDetectorCalledOnceAndObjectsAreResized()
+    public void Detect_OnnxDetectorCalledOnceAndObjectsAreResized()
     {
         var settings = _settingsFixture.Settings;
         var frame = TestFrameHelper.GetTestFrame();
 
         var objects = _objectDetector.Detect(frame, settings);
 
-        _unifiedDetector.Received(1).Detect(frame, settings);
+        _onnxDetector.Received(1).Detect(frame, settings);
         objects.Count.ShouldBe(testData.Count);
         objects.ShouldAllBe(x => x.IsResized);
     }

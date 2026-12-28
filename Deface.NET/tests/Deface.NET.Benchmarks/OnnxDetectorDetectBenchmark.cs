@@ -2,8 +2,9 @@ using BenchmarkDotNet.Attributes;
 using Microsoft.VSDiagnostics;
 
 namespace Deface.NET.Benchmarks;
+
 [CPUUsageDiagnoser]
-public class UltraFaceDetectorDetectBenchmark
+public class OnnxDetectorDetectBenchmark
 {
     private IDefaceService _defaceService = null!;
     private string _outputPath = null!;
