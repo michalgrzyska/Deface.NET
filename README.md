@@ -110,17 +110,13 @@ The current list of commercial features requiring an additional license:
 
 Videos may not be processed correctly on Windows if the destination path exceeds 260 characters. See [Microsoft Docs](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation?tabs=registry) to learn how to enable long paths.
 
-#### 2. GPU Performance
-
-Deface.NET uses a unified 2-class YOLOX-Nano ONNX model (`deface.onnx`) that runs both face and license plate detection in a single inference pass, delivering fast processing on both CPU and CUDA GPUs. For high-resolution video workloads (1080p/4K), CUDA GPU acceleration provides additional throughput.
-
-#### 3. `CustomBaseDirectory`
+#### 2. `CustomBaseDirectory`
 
 In some cases (such as with Azure Functions), Deface.NET may throw a `FileNotFoundException` indicating that `Settings.CustomBaseDirectory` should be overridden. This happens because the native static method `AppContext.BaseDirectory` from the `System` namespace may not return the actual directory containing the application DLLs.
 
 To resolve this, set the `CustomBaseDirectory` property when registering Deface.NET. In such cases, applications often provide the correct application directory as an environment variable.
 
-#### 4. Missing ONNX Files
+#### 3. Missing ONNX Files
 
 In case your application throws an exception about missing `.onnx` files (most like due to Docker container), to your `.csproj` file add:
 
@@ -134,6 +130,6 @@ In case your application throws an exception about missing `.onnx` files (most l
 </Target>
 ```
 
-#### 5. Docker Support
+#### 4. Docker Support
 
 `nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04` image is tested inside production environment and works correctly.
