@@ -26,17 +26,15 @@ public class Settings
     /// <summary>
     /// Gets or sets a value indicating whether face detection is disabled during processing.
     /// </summary>
-    /// <remarks>Set this property to <see langword="true"/> to prevent the system from performing face
-    /// detection. Disabling face detection may improve performance but will omit any face-related analysis or
-    /// features.</remarks>
+    /// <remarks>Set this property to <see langword="true"/> to skip anonymizing faces. Both classes are evaluated
+    /// in a single unified ONNX inference pass, so disabling only one class does not skip model inference.</remarks>
     public bool DisableFaceDetection { get; set; } = false;
 
     /// <summary>
     /// Gets or sets a value indicating whether license plate detection is disabled.
     /// </summary>
-    /// <remarks>Set this property to <see langword="true"/> to prevent the system from performing license
-    /// plate detection during processing. This may improve performance if license plate recognition is not
-    /// required.</remarks>
+    /// <remarks>Set this property to <see langword="true"/> to skip anonymizing license plates. Both classes are
+    /// evaluated in a single unified ONNX inference pass, so disabling only one class does not skip model inference.</remarks>
     public bool DisableLicensePlateDetection { get; set; } = false;
 
     /// <summary>
@@ -46,7 +44,7 @@ public class Settings
     public float FaceThreshold { get; set; } = 0.2f;
 
     /// <summary>
-    /// Face detection threshold. Change that value to adjust detection level (e.g. 0.5 = 50%)
+    /// License plate detection threshold. Change that value to adjust detection level (e.g. 0.5 = 50%)
     /// Default: 0.2f
     /// </summary>
     public float LicensePlateThreshold { get; set; } = 0.2f;

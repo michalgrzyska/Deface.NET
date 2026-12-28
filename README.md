@@ -2,7 +2,7 @@
 
 ![NuGet](https://img.shields.io/nuget/v/Deface.NET.svg)
 
-Deface.NET is an MIT licensed library for photo and video processing to achieve anonymized resources. It is based on [Ultraface](https://github.com/Linzaer/Ultra-Light-Fast-Generic-Face-Detector-1MB) ONNX model for face detection, custom trained YOLO-NAS-S ONNX model for license plate detection and [SkiaSharp](https://github.com/mono/SkiaSharp) + [FFMpeg](https://www.ffmpeg.org/) image processing.
+Deface.NET is an MIT licensed library for photo and video processing to achieve anonymized resources. It is based on a unified 2-class YOLOX-Nano ONNX model (`deface.onnx`) for face and license plate detection, with [SkiaSharp](https://github.com/mono/SkiaSharp) and [FFMpeg](https://www.ffmpeg.org/) image/video processing.
 
 ## Installation
 
@@ -76,7 +76,7 @@ To find out more informatiom, read the XML comments for a given option property/
 | Option                         | Value                                      | Required   | Additional info                        |
 | ------------------------------ | ------------------------------------------ | ---------- | -------------------------------------- |
 | `FFMpegPath`                   | `string`                                   | for videos | -                                      |
-| `FFProbePath`                  | `string`                                   | for images |
+| `FFProbePath`                  | `string`                                   | for videos | -                                      |
 | `LoggingLevel`                 | `None`, `Basic`, `Detailed`                |            | -                                      |
 | `AnonimizationShape`           | `Ellipse`, `Rectangle`                     |            | -                                      |
 | `AnonimizationMethod`          | `GaussianBlur`, `Mosaic`, `Color(r, g, b)` |            | -                                      |
@@ -112,8 +112,7 @@ Videos may not be processed correctly on Windows if the destination path exceeds
 
 #### 2. GPU Performance
 
-Currently, the Ultraface model used in Deface.NET achieves only ~30% performance improvement when running on a GPU. We are working on optimizing it.
-**NOTE**: GPU is strongly recommended with license plate blurring - current model is poorly optimized for CPU usage.
+Deface.NET uses a unified 2-class YOLOX-Nano ONNX model (`deface.onnx`) that runs both face and license plate detection in a single inference pass, delivering fast processing on both CPU and CUDA GPUs. For high-resolution video workloads (1080p/4K), CUDA GPU acceleration provides additional throughput.
 
 #### 3. `CustomBaseDirectory`
 
