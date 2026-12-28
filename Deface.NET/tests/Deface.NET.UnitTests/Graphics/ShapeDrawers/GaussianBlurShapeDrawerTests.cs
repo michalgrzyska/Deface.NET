@@ -1,4 +1,4 @@
-﻿using Deface.NET.Graphics.Interfaces;
+using Deface.NET.Graphics.Interfaces;
 using Deface.NET.Graphics.Models;
 using Deface.NET.Graphics.ShapeDrawers;
 using Deface.NET.UnitTests._TestsConfig;

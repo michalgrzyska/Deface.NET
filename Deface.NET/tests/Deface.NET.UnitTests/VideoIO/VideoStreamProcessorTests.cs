@@ -1,4 +1,4 @@
-﻿using Deface.NET.Graphics.Models;
+using Deface.NET.Graphics.Models;
 using Deface.NET.VideoIO;
 using Deface.NET.VideoIO.Models;
 

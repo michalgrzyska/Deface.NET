@@ -1,4 +1,4 @@
-﻿using Deface.NET.IntegrationTests.Helpers;
+using Deface.NET.IntegrationTests.Helpers;
 using Deface.NET.IntegrationTests.Helpers.VideoReading;
 using SkiaSharp;
 using static Deface.NET.IntegrationTests.Resources.TestData;

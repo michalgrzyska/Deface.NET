@@ -54,6 +54,12 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
 
+		<None Include="..\..\NOTICE.md">
+			<Pack>true</Pack>
+			<PackagePath>\</PackagePath>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+
 		<None Include="Resources\**\*" Pack="true" PackagePath="Resources\%(RecursiveDir)%(Filename)%(Extension)" Visible="false" CopyToOutputDirectory="Always" />
 	</ItemGroup>
 

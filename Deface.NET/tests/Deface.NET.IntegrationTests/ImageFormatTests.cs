@@ -1,4 +1,4 @@
-﻿using Deface.NET.IntegrationTests.Helpers;
+using Deface.NET.IntegrationTests.Helpers;
 
 namespace Deface.NET.IntegrationTests;
 

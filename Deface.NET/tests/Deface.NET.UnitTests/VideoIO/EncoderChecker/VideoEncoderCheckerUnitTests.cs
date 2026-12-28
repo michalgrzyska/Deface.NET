@@ -1,4 +1,4 @@
-﻿using Deface.NET.Common;
+using Deface.NET.Common;
 using Deface.NET.Configuration.Provider.Interfaces;
 using Deface.NET.System.ExternalProcessing;
 using Deface.NET.UnitTests._TestsConfig;
