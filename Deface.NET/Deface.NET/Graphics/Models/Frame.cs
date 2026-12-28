@@ -56,7 +56,7 @@ internal sealed class Frame : IDisposable, ISize
         using SKCanvas canvas = new(outputBitmap);
 
         canvas.Clear(SKColors.Black);
-        canvas.DrawBitmap(_bitmap, new SKRect(offsetX, offsetY, offsetX + scaledWidth, offsetY + scaledHeight));
+        canvas.DrawBitmap(_bitmap, new SKRect(offsetX, offsetY, offsetX + scaledWidth, offsetY + scaledHeight), new SKSamplingOptions(SKFilterMode.Nearest, SKMipmapMode.None));
 
         return new(outputBitmap);
     }

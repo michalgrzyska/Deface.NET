@@ -24,7 +24,7 @@ internal class GaussianBlurShapeDrawer(Settings settings) : IShapeDrawer
         using SKCanvas canvas = new(bitmap);
         using var blurFilter = SKImageFilter.CreateBlur(blurFactor, blurFactor, SKShaderTileMode.Clamp);
         using SKPaint paint = new() { ImageFilter = blurFilter };
-        using SKPath? ellipsePath = isEllipse ? new SKPath() : null;
+        using var roundRect = isEllipse ? new SKRoundRect() : null;
         using var srcPixmap = bitmap.PeekPixels();
 
         foreach (var obj in objects)
@@ -60,16 +60,15 @@ internal class GaussianBlurShapeDrawer(Settings settings) : IShapeDrawer
 
             if (isEllipse)
             {
-                ellipsePath!.Reset();
-                ellipsePath.AddOval(blurRect);
-                canvas.ClipPath(ellipsePath);
+                roundRect!.SetOval(blurRect);
+                canvas.ClipRoundRect(roundRect);
             }
             else if (_settings.AnonimizationShape == AnonimizationShape.Rectangle)
             {
                 canvas.ClipRect(blurRect);
             }
 
-            canvas.DrawBitmap(roiBitmap, padLeft, padTop, paint);
+            canvas.DrawBitmap(roiBitmap, padLeft, padTop, SKSamplingOptions.Default, paint);
             canvas.Restore();
         }
 

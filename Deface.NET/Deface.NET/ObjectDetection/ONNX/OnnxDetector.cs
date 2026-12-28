@@ -116,7 +116,7 @@ internal class OnnxDetector : OnnxDetectorBase, IOnnxDetector
             else
             {
                 using SKCanvas canvas = new(_resizedBitmap);
-                canvas.DrawBitmap(sourceBitmap, new SKRect(offsetX, offsetY, offsetX + scaledWidth, offsetY + scaledHeight));
+                canvas.DrawBitmap(sourceBitmap, new SKRect(offsetX, offsetY, offsetX + scaledWidth, offsetY + scaledHeight), FastSampling);
             }
         }
 

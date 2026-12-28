@@ -54,7 +54,7 @@ var result = defaceService.ProcessImage("1.png", "1-processed.png");
 
 ## GPU Compatibility
 
-- You need to have cuDNN and CUDA Toolkit installed.
+- You need to have **CUDA Toolkit 13.x** and **cuDNN 9.x** installed (required by `Microsoft.ML.OnnxRuntime.Gpu` 1.32+).
 - See [NVIDIA docs for CUDA support matrix](https://docs.nvidia.com/deeplearning/cudnn/latest/reference/support-matrix.html).
 - See [tested NVIDIA configurations for Deface.NET](https://github.com/michalgrzyska/Deface.NET/blob/main/docs/tested-configurations.md).
 
