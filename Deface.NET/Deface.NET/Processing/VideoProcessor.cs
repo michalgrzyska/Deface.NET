@@ -1,4 +1,4 @@
-﻿using Deface.NET.Configuration.Provider.Interfaces;
+using Deface.NET.Configuration.Provider.Interfaces;
 using Deface.NET.Graphics.Interfaces;
 using Deface.NET.Graphics.Models;
 using Deface.NET.Logging;
@@ -7,13 +7,17 @@ using Deface.NET.Processing.Models;
 using Deface.NET.VideoIO.Helpers;
 using Deface.NET.VideoIO.Interfaces;
 using Deface.NET.VideoIO.Models;
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 
 namespace Deface.NET.Processing;
 
 internal sealed class VideoProcessor
 : IVideoProcessor
 {
+    private const int PipelineQueueCapacity = 2;
+
     private readonly IDLogger<IDefaceService> _logger;
     private readonly IObjectDetector _detector;
     private readonly IVideoWriter _videoWriter;
@@ -76,19 +80,100 @@ internal sealed class VideoProcessor
 
     private IEnumerable<Frame> ProcessFrames(IEnumerable<byte[]> frames, VideoInfo videoInfo, DProgressLogger<IDefaceService> progressLogger)
     {
-        var frameIndex = 0;
+        using var rawQueue = new BlockingCollection<byte[]>(PipelineQueueCapacity);
+        using var processedQueue = new BlockingCollection<Frame>(PipelineQueueCapacity);
+        using var cts = new CancellationTokenSource();
+        ExceptionDispatchInfo? pipelineError = null;
 
-        foreach (var frameBytes in frames)
+        var readerTask = Task.Run(() =>
         {
-            frameIndex++;
-            using var processedFrame = ProcessFrame(frameBytes, videoInfo, frameIndex - 1);
+            try
+            {
+                foreach (var frameBytes in frames)
+                {
+                    rawQueue.Add(frameBytes, cts.Token);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                Interlocked.CompareExchange(ref pipelineError, ExceptionDispatchInfo.Capture(ex), null);
+                cts.Cancel();
+            }
+            finally
+            {
+                rawQueue.CompleteAdding();
+            }
+        });
 
-            progressLogger.Log(frameIndex, "Processing video frames", videoInfo.TotalFrames);
+        var processorTask = Task.Run(() =>
+        {
+            try
+            {
+                var frameIndex = 0;
+                foreach (var frameBytes in rawQueue.GetConsumingEnumerable(cts.Token))
+                {
+                    var processedFrame = ProcessFrame(frameBytes, videoInfo, frameIndex);
+                    frameIndex++;
+                    progressLogger.Log(frameIndex, "Processing video frames", videoInfo.TotalFrames);
 
-            yield return processedFrame;
+                    try
+                    {
+                        processedQueue.Add(processedFrame, cts.Token);
+                    }
+                    catch
+                    {
+                        processedFrame?.Dispose();
+                        throw;
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                Interlocked.CompareExchange(ref pipelineError, ExceptionDispatchInfo.Capture(ex), null);
+                cts.Cancel();
+            }
+            finally
+            {
+                processedQueue.CompleteAdding();
+            }
+        });
+
+        try
+        {
+            foreach (var processedFrame in processedQueue.GetConsumingEnumerable())
+            {
+                using (processedFrame)
+                {
+                    yield return processedFrame;
+                }
+            }
+        }
+        finally
+        {
+            cts.Cancel();
+
+            while (processedQueue.TryTake(out var remaining))
+            {
+                remaining?.Dispose();
+            }
+
+            Task.WaitAll(readerTask, processorTask);
+
+            while (processedQueue.TryTake(out var remaining))
+            {
+                remaining?.Dispose();
+            }
+
+            progressLogger.Stop();
         }
 
-        progressLogger.Stop();
+        pipelineError?.Throw();
     }
 
     private static string GetTargetOutputPath(string outputPath, EncodingCodec encodingCodec)

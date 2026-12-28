@@ -1,4 +1,4 @@
-﻿using Deface.NET.Graphics.Interfaces;
+using Deface.NET.Graphics.Interfaces;
 using SkiaSharp;
 
 namespace Deface.NET.Graphics.Models;
@@ -34,8 +34,9 @@ internal sealed class Frame : IDisposable, ISize
 
     public byte[] ToByteArray(ImageFormat imageFormat)
     {
-        using var resultImage = SKImage.FromBitmap(_bitmap);
-        using var data = resultImage.Encode(imageFormat.Format, imageFormat.Quality);
+        using var pixmap = _bitmap.PeekPixels();
+        using var data = pixmap.Encode(imageFormat.Format, imageFormat.Quality)
+            ?? throw new InvalidOperationException("Failed to encode image.");
 
         return data.ToArray();
     }

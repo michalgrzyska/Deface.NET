@@ -1,19 +1,38 @@
-﻿namespace Deface.NET.ObjectDetection;
+namespace Deface.NET.ObjectDetection;
 
 internal static class PostProcessingHelper
 {
     public static List<DetectedObject> NMS(List<DetectedObject> faces, float iouThreshold)
     {
-        var sortedFaces = faces.OrderByDescending(f => f.Confidence).ToList();
-        List<DetectedObject> selectedFaces = [];
-
-        while (sortedFaces.Count != 0)
+        var count = faces.Count;
+        if (count <= 1)
         {
-            var bestFace = sortedFaces.First();
+            return count == 0 ? [] : [faces[0]];
+        }
 
+        var sortedFaces = new List<DetectedObject>(faces);
+        sortedFaces.Sort(static (a, b) => b.Confidence.CompareTo(a.Confidence));
+
+        Span<bool> suppressed = count <= 256 ? stackalloc bool[count] : new bool[count];
+        List<DetectedObject> selectedFaces = new(count);
+
+        for (int i = 0; i < count; i++)
+        {
+            if (suppressed[i])
+            {
+                continue;
+            }
+
+            var bestFace = sortedFaces[i];
             selectedFaces.Add(bestFace);
-            sortedFaces.RemoveAt(0);
-            sortedFaces.RemoveAll(f => IOU(bestFace, f) > iouThreshold);
+
+            for (int j = i + 1; j < count; j++)
+            {
+                if (!suppressed[j] && IOU(bestFace, sortedFaces[j]) > iouThreshold)
+                {
+                    suppressed[j] = true;
+                }
+            }
         }
 
         return selectedFaces;
@@ -38,18 +57,20 @@ internal static class PostProcessingHelper
     public static List<DetectedObject> RescaleBoundingBoxes(List<DetectedObject> scaledBoxes, int originalWidth, int originalHeight, int width, int height)
     {
         var scale = Math.Min((float)width / originalWidth, (float)height / originalHeight);
+        var invScale = 1f / scale;
 
         var offsetX = (width - (int)(originalWidth * scale)) / 2;
         var offsetY = (height - (int)(originalHeight * scale)) / 2;
 
-        List<DetectedObject> originalBoxes = [];
+        List<DetectedObject> originalBoxes = new(scaledBoxes.Count);
 
-        foreach (var box in scaledBoxes)
+        for (int i = 0; i < scaledBoxes.Count; i++)
         {
-            var x1 = (box.X1 - offsetX) / scale;
-            var y1 = (box.Y1 - offsetY) / scale;
-            var x2 = (box.X2 - offsetX) / scale;
-            var y2 = (box.Y2 - offsetY) / scale;
+            var box = scaledBoxes[i];
+            var x1 = (box.X1 - offsetX) * invScale;
+            var y1 = (box.Y1 - offsetY) * invScale;
+            var x2 = (box.X2 - offsetX) * invScale;
+            var y2 = (box.Y2 - offsetY) * invScale;
 
             originalBoxes.Add(new((int)x1, (int)y1, (int)x2, (int)y2, box.Confidence));
         }

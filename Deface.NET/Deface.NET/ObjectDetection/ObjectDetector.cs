@@ -13,6 +13,17 @@ internal class ObjectDetector(IOnnxDetector onnxDetector) : IObjectDetector
     public List<DetectedObject> Detect(Frame frame, Settings settings)
     {
         var objects = _onnxDetector.Detect(frame, settings);
-        return objects.Select(x => x.GetResized(settings.MaskScale)).ToList();
+        if (objects.Count == 0 || settings.MaskScale == 1.0f)
+        {
+            return objects;
+        }
+
+        var resized = new List<DetectedObject>(objects.Count);
+        for (int i = 0; i < objects.Count; i++)
+        {
+            resized.Add(objects[i].GetResized(settings.MaskScale));
+        }
+
+        return resized;
     }
 }

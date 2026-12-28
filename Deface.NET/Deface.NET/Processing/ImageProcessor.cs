@@ -1,4 +1,4 @@
-﻿using Deface.NET.Common;
+using Deface.NET.Common;
 using Deface.NET.Configuration.Provider.Interfaces;
 using Deface.NET.Graphics.Interfaces;
 using Deface.NET.Graphics.Models;
@@ -51,17 +51,21 @@ internal sealed class ImageProcessor
             .Where(file => ImageExtensions.Contains(Path.GetExtension(file)))
             .ToArray();
 
-        List<ProcessingResult> results = [];
-
-        foreach (var imageFilename in imageFilenames)
+        if (imageFilenames.Length == 0)
         {
-            var outputPath = GetOutputPath(imageFilename, outputDirectory);
-            var result = Process(imageFilename, outputPath);
-
-            results.Add(result);
+            return [];
         }
 
-        return results;
+        var results = new ProcessingResult[imageFilenames.Length];
+
+        Parallel.For(0, imageFilenames.Length, i =>
+        {
+            var imageFilename = imageFilenames[i];
+            var outputPath = GetOutputPath(imageFilename, outputDirectory);
+            results[i] = Process(imageFilename, outputPath);
+        });
+
+        return [.. results];
     }
 
     private void ProcessImage(Frame image, string outputPath)

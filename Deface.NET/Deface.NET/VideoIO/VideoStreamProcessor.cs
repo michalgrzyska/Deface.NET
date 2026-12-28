@@ -1,51 +1,56 @@
-﻿using Deface.NET.Graphics.Models;
+using Deface.NET.Graphics.Models;
 using Deface.NET.VideoIO.Models;
 
 namespace Deface.NET.VideoIO;
 
 internal class VideoStreamProcessor
 {
-    private readonly int _frameSize;
+    private const int RingBufferSlots = 8;
 
-    private readonly byte[] _buffer = [];
-    private int _totalBytesRead = 0;
+    private readonly int _frameSize;
+    private readonly byte[][] _buffers;
+    private int _slotIndex;
 
     public VideoStreamProcessor(VideoInfo videoInfo)
     {
         _frameSize = videoInfo.Width * videoInfo.Height * Frame.ChannelsCount;
-
-        _buffer = new byte[_frameSize];
+        _buffers = new byte[RingBufferSlots][];
+        for (int i = 0; i < RingBufferSlots; i++)
+        {
+            _buffers[i] = new byte[_frameSize];
+        }
     }
 
     public IEnumerable<byte[]> ReadFrames(Stream stream)
     {
+        if (_frameSize == 0)
+        {
+            yield break;
+        }
+
         while (true)
         {
-            var bytesRead = stream.Read(_buffer, _totalBytesRead, _frameSize - _totalBytesRead);
+            var buffer = _buffers[_slotIndex];
+            var totalBytesRead = 0;
 
-            if (bytesRead == 0)
+            while (totalBytesRead < _frameSize)
             {
-                break;
+                var bytesRead = stream.Read(buffer, totalBytesRead, _frameSize - totalBytesRead);
+                if (bytesRead == 0)
+                {
+                    yield break;
+                }
+
+                totalBytesRead += bytesRead;
             }
 
-            _totalBytesRead += bytesRead;
-
-            while (_totalBytesRead >= _frameSize)
-            {
-                var frame = GetFrame();
-                yield return frame;
-            }
+            _slotIndex = (_slotIndex + 1) % RingBufferSlots;
+            yield return buffer;
         }
     }
 
     public List<byte[]> ReadAllFrames(Stream stream)
     {
         return ReadFrames(stream).ToList();
-    }
-
-    private byte[] GetFrame()
-    {
-        _totalBytesRead = 0;
-        return _buffer;
     }
 }

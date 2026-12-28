@@ -1,22 +1,13 @@
-﻿using Deface.NET.Configuration.MLHardware;
+using Deface.NET.Configuration.MLHardware;
 using Deface.NET.ObjectDetection.ONNX.Exceptions;
-using Microsoft.ML;
 using Microsoft.ML.OnnxRuntime;
-using Microsoft.ML.Transforms.Onnx;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Deface.NET.ObjectDetection.ONNX;
 
-internal abstract class OnnxDetectorBase<TInput, TOutput> 
-    where TInput : class 
-    where TOutput : class
+internal abstract class OnnxDetectorBase
 {
     protected readonly IOnnxProvider _onnxProvider;
-    protected readonly MLContext _mlContext;
-    protected readonly OnnxScoringEstimator _pipeline;
-
-    protected readonly string[] _inputColumnNames;
-    protected readonly string[] _outputColumnNames;
     protected readonly string _modelFile;
     protected readonly Settings _settings;
 
@@ -26,28 +17,32 @@ internal abstract class OnnxDetectorBase<TInput, TOutput>
         _modelFile = modelFile;
         _settings = settings;
 
-        _inputColumnNames = ColumnNameHelper.GetColumnNamesFrom<TInput>();
-        _outputColumnNames = ColumnNameHelper.GetColumnNamesFrom<TOutput>();
-
-        _mlContext = new();
-        _pipeline = GetScoringEstimator(settings);
+        ValidateHardwareAvailability(settings);
     }
 
-    protected OnnxScoringEstimator GetScoringEstimator(Settings settings)
+    private void ValidateHardwareAvailability(Settings settings)
     {
         try
         {
-            var estimator = settings.Hardware.Type switch
+            switch (settings.Hardware.Type)
             {
-                HardwareType.CUDA => GetCudaEstimator(settings.Hardware.GpuDeviceId!.Value),
-                HardwareType.CPU => GetCpuEstimator(),
-
-                _ => throw new NotImplementedException(),
-            };
-
-            return estimator;
+                case HardwareType.CUDA:
+                    if (!_onnxProvider.IsGpuAvailable())
+                    {
+                        throw new GpuUnavailableException();
+                    }
+                    break;
+                case HardwareType.CPU:
+                    if (!_onnxProvider.IsCpuAvailable())
+                    {
+                        throw new CpuUnavailableException();
+                    }
+                    break;
+                default:
+                    throw new NotImplementedException();
+            }
         }
-        catch (Exception e) 
+        catch (Exception e)
         when (e is GpuUnavailableException || e is GpuIdNotFoundException || e is CpuUnavailableException)
         {
             throw new InvalidOperationException(e.Message, e);
@@ -58,7 +53,7 @@ internal abstract class OnnxDetectorBase<TInput, TOutput>
     {
         try
         {
-            var options = _settings.Hardware.Type switch
+            using var options = _settings.Hardware.Type switch
             {
                 HardwareType.CUDA => GetCudaSessionOptions(_settings.Hardware.GpuDeviceId!.Value),
                 HardwareType.CPU => GetCpuSessionOptions(),
@@ -83,15 +78,21 @@ internal abstract class OnnxDetectorBase<TInput, TOutput>
             throw new GpuUnavailableException();
         }
 
+        var options = new SessionOptions
+        {
+            GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL,
+            EnableMemoryPattern = true
+        };
+
         try
         {
-            var options = new SessionOptions();
             options.AppendExecutionProvider_CUDA(gpuId);
 
             return options;
         }
         catch (InvalidOperationException)
         {
+            options.Dispose();
             throw new GpuIdNotFoundException(gpuId);
         }
     }
@@ -104,48 +105,13 @@ internal abstract class OnnxDetectorBase<TInput, TOutput>
             throw new CpuUnavailableException();
         }
 
-        return new();
-    }
-
-    [ExcludeFromCodeCoverage]
-    private OnnxScoringEstimator GetCudaEstimator(int gpuId)
-    {
-        if (!_onnxProvider.IsGpuAvailable())
+        return new()
         {
-            throw new GpuUnavailableException();
-        }
-
-        try
-        {
-            var estimator = _mlContext.Transforms.ApplyOnnxModel(
-                modelFile: _modelFile,
-                inputColumnNames: _inputColumnNames,
-                outputColumnNames: _outputColumnNames,   
-                gpuDeviceId: gpuId
-            );
-
-            return estimator;
-        }
-        catch (InvalidOperationException)
-        {
-            throw new GpuIdNotFoundException(gpuId);
-        }
-    }
-
-    [ExcludeFromCodeCoverage]
-    private OnnxScoringEstimator GetCpuEstimator()
-    {
-        if (!_onnxProvider.IsCpuAvailable())
-        {
-            throw new CpuUnavailableException();
-        }
-
-        var estimator = _mlContext.Transforms.ApplyOnnxModel(
-            modelFile: _modelFile,
-            inputColumnNames: _inputColumnNames,
-            outputColumnNames: _outputColumnNames
-        );
-
-        return estimator;
+            GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL,
+            ExecutionMode = ExecutionMode.ORT_SEQUENTIAL,
+            EnableMemoryPattern = true,
+            EnableCpuMemArena = true,
+            InterOpNumThreads = 1
+        };
     }
 }

@@ -20,10 +20,7 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
-		<PackageReference Include="Microsoft.ML" />
-		<PackageReference Include="Microsoft.ML.ImageAnalytics" />
 		<PackageReference Include="Microsoft.ML.OnnxRuntime.Gpu" />
-		<PackageReference Include="Microsoft.ML.OnnxTransformer" />
 		<PackageReference Include="SkiaSharp" />
 	</ItemGroup>
 

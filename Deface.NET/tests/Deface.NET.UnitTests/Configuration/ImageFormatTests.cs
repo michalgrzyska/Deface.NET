@@ -1,5 +1,4 @@
-﻿using Deface.NET.Common;
-using Google.Protobuf.WellKnownTypes;
+using Deface.NET.Common;
 using SkiaSharp;
 
 namespace Deface.NET.UnitTests.Configuration;
