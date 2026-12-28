@@ -1,23 +1,18 @@
-﻿using Deface.NET.Graphics.Models;
-using Deface.NET.ObjectDetection.UltraFace;
-using Deface.NET.ObjectDetection.YoloNasLicensePlates;
+using Deface.NET.Graphics.Models;
+using Deface.NET.ObjectDetection.UnifiedTwoClass;
 
 namespace Deface.NET.ObjectDetection;
 
 /// <summary>
-/// This is the foundation for multiple models if needed (which is planned).
+/// Orchestrates unified 2-class object detection (faces + license plates) in a single inference pass.
 /// </summary>
-internal class ObjectDetector(ILicensePlateDetector licensePlatesDetector, IUltraFaceDetector ultraFaceDetector) : IObjectDetector
+internal class ObjectDetector(IUnifiedTwoClassDetector unifiedDetector) : IObjectDetector
 {
-    private readonly ILicensePlateDetector _licensePlatesDetector = licensePlatesDetector;
-    private readonly IUltraFaceDetector _ultraFaceDetector = ultraFaceDetector;
+    private readonly IUnifiedTwoClassDetector _unifiedDetector = unifiedDetector;
 
     public List<DetectedObject> Detect(Frame frame, Settings settings)
     {
-        var plates = settings.DisableLicensePlateDetection ? [] : _licensePlatesDetector.Detect(frame, settings);
-        var faces = settings.DisableFaceDetection ? [] : _ultraFaceDetector.Detect(frame, settings);
-
-        List<DetectedObject> objects = [..plates, ..faces];
+        var objects = _unifiedDetector.Detect(frame, settings);
         return objects.Select(x => x.GetResized(settings.MaskScale)).ToList();
     }
 }

@@ -1,4 +1,4 @@
-﻿using Deface.NET.System;
+using Deface.NET.System;
 
 namespace Deface.NET.Common;
 
@@ -7,6 +7,8 @@ internal class AppFiles(IFileSystem fileSystem) : IAppFiles
     private const string FilesDir = "Resources";
 
     private readonly IFileSystem _fileSystem = fileSystem;
+
+    public string DefaceTwoClassONNX => TryGet("deface-2class.onnx");
 
     public string LicensePlatesONNX => TryGet("license-plate-yolo-nas.onnx");
 

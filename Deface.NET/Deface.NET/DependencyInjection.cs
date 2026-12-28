@@ -1,4 +1,4 @@
-﻿using Deface.NET.CommercialFeatures;
+using Deface.NET.CommercialFeatures;
 using Deface.NET.CommercialFeatures.Interfaces;
 using Deface.NET.Common;
 using Deface.NET.Configuration.Provider;
@@ -10,6 +10,7 @@ using Deface.NET.Logging;
 using Deface.NET.ObjectDetection;
 using Deface.NET.ObjectDetection.ONNX;
 using Deface.NET.ObjectDetection.UltraFace;
+using Deface.NET.ObjectDetection.UnifiedTwoClass;
 using Deface.NET.ObjectDetection.YoloNasLicensePlates;
 using Deface.NET.Processing;
 using Deface.NET.System;
@@ -35,6 +36,7 @@ public static class DependencyInjection
         services.AddSingleton<IObjectDetector, ObjectDetector>();
         services.AddSingleton<IFileSystem, FileSystem>();
         services.AddSingleton<IFrameCreator, FrameCreator>();
+        services.AddSingleton<IUnifiedTwoClassDetector, UnifiedTwoClassDetector>();
         services.AddSingleton<ILicensePlateDetector, LicensePlateDetector>();
         services.AddSingleton<IUltraFaceDetector, UltraFaceDetector>();
         services.AddSingleton<IExternalProcessFactory, ExternalProcessFactory>();
