@@ -10,6 +10,7 @@ public class VideoStreamProcessorTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(5)]
+    [InlineData(12)]
     public void Process_NFrames_CorrectAmountOfProcessedFrames(int framesCount)
     {
         // Arrange 

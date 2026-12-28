@@ -39,4 +39,22 @@ public class GaussianBlurShapeDrawerTests(SettingsFixture settingsFixture)
         pixelGrayValue.ShouldBeGreaterThan(0);
         pixelGrayValue.ShouldBeLessThan(255);
     }
+
+    [Theory]
+    [InlineData(AnonimizationShape.Ellipse)]
+    [InlineData(AnonimizationShape.Rectangle)]
+    public void DrawObject_OutOfBoundsBox_ClampsAndDoesNotThrow(AnonimizationShape shape)
+    {
+        WithTestData(shape, (_, frame, drawer) =>
+        {
+            List<Deface.NET.ObjectDetection.DetectedObject> objects =
+            [
+                new(-20, -20, 60, 60, 1, IsResized: true),
+                new(frame.Width - 40, frame.Height - 40, frame.Width + 20, frame.Height + 20, 1, IsResized: true)
+            ];
+
+            var action = () => drawer.Draw(frame, objects);
+            action.ShouldNotThrow();
+        });
+    }
 }

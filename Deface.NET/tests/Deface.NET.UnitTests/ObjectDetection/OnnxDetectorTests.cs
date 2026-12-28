@@ -71,6 +71,26 @@ public class OnnxDetectorTests : IDisposable
     }
 
     [Fact]
+    public void Detect_SequentialDifferentImageDimensions_DetectsProperly()
+    {
+        var settings = _settingsFixture.WithAction(x =>
+        {
+            x.FaceThreshold = 0.8f;
+            x.DisableFaceDetection = false;
+            x.DisableLicensePlateDetection = true;
+        });
+
+        using var frame1 = TestFrameHelper.GetTestFrame(TestResources.TestResources.Photo1);
+        using var frame2 = TestFrameHelper.GetTestFrame(TestResources.TestResources.Photo4);
+
+        var result1 = _detector.Detect(frame1, settings);
+        var result2 = _detector.Detect(frame2, settings);
+
+        result1.Count.ShouldBe(1);
+        result2.Count.ShouldBe(7);
+    }
+
+    [Fact]
     public void PostProcess_BothEnabled_ReturnsBothClasses()
     {
         var (boxes, scores) = CreateBuffers();

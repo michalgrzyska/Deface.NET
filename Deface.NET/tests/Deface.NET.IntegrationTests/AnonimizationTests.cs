@@ -43,4 +43,56 @@ public class AnonimizationTests : BaseIntegrationTest
             CleanupFiles(result?.OutputFile);
         }
     }
+
+    [Fact]
+    public async Task ProcessingVideo_UsingGaussianBlurEllipse_ShouldProduceValidVideo()
+    {
+        ProcessingResult result = default;
+
+        try
+        {
+            const string outputFileName = "output_blur.mp4";
+            var deface = DefaceService(options =>
+            {
+                options.AnonimizationMethod = AnonimizationMethod.GaussianBlur;
+                options.AnonimizationShape = AnonimizationShape.Ellipse;
+                options.EncodingCodec = EncodingCodec.H264;
+            });
+
+            result = deface.ProcessVideo(TestResources.TestResources.Video_Very_Short_480p, outputFileName);
+
+            var testVideo = await TestVideo.Get(outputFileName);
+            testVideo.Frames.Count().ShouldBeGreaterThan(0);
+        }
+        finally
+        {
+            CleanupFiles(result?.OutputFile);
+        }
+    }
+
+    [Fact]
+    public async Task ProcessingVideo_UsingMosaicEllipse_ShouldProduceValidVideo()
+    {
+        ProcessingResult result = default;
+
+        try
+        {
+            const string outputFileName = "output_mosaic.mp4";
+            var deface = DefaceService(options =>
+            {
+                options.AnonimizationMethod = AnonimizationMethod.Mosaic;
+                options.AnonimizationShape = AnonimizationShape.Ellipse;
+                options.EncodingCodec = EncodingCodec.H264;
+            });
+
+            result = deface.ProcessVideo(TestResources.TestResources.Video_Very_Short_480p, outputFileName);
+
+            var testVideo = await TestVideo.Get(outputFileName);
+            testVideo.Frames.Count().ShouldBeGreaterThan(0);
+        }
+        finally
+        {
+            CleanupFiles(result?.OutputFile);
+        }
+    }
 }

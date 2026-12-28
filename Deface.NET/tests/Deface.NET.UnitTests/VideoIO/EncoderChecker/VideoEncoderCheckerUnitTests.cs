@@ -54,6 +54,19 @@ public class VideoEncoderCheckerUnitTests(SettingsFixture settingsFixture)
         action.ShouldThrow<InvalidOperationException>(ExceptionMessages.SeparatorNotFound);
     }
 
+    [Fact]
+    public void CheckFfmpegCodecs_CalledTwiceWithSameFactory_UsesCache()
+    {
+        var settingsProvider = GetSettings(EncodingCodec.H264);
+        var externalProcessFactory = GetExternalProcessFactory(VideoCheckerUnitTestsContants.ValidOutput);
+        VideoEncoderChecker checker = new(settingsProvider, externalProcessFactory);
+
+        checker.CheckFfmpegCodecs();
+        checker.CheckFfmpegCodecs();
+
+        externalProcessFactory.Received(1).CreateExternalProcess(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>());
+    }
+
     private VideoEncoderChecker GetVideoEncoderChecker(EncodingCodec codec, string output)
     {
         var settingsProvider = GetSettings(codec);

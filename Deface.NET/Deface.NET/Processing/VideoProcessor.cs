@@ -204,7 +204,7 @@ internal sealed class VideoProcessor
         }
         catch
         {
-            frame.Dispose();
+            frame?.Dispose();
             throw;
         }
     }

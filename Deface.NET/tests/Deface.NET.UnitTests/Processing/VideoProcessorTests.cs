@@ -109,6 +109,21 @@ public class VideoProcessorTests
         _detector.Received(timesDetectionShouldBeRan).Detect(Arg.Any<Frame>(), Arg.Any<Settings>());
     }
 
+    [Fact]
+    public void Process_DetectorThrows_PropagatesExceptionWithoutDeadlock()
+    {
+        SetupVideoReader();
+        _detector
+            .Detect(Arg.Any<Frame>(), Arg.Any<Settings>())
+            .Returns(_ => throw new InvalidOperationException("detector failure"));
+
+        var processor = GetVideoProcessor();
+
+        var action = () => processor.Process("input", "output");
+
+        action.ShouldThrow<InvalidOperationException>("detector failure");
+    }
+
     private void SetupMockMethods()
     {
         _logger

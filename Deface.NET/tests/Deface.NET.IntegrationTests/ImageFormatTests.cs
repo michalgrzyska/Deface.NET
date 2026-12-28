@@ -91,4 +91,32 @@ public class ImageFormatTests : BaseIntegrationTest
             CleanupFiles(result?.OutputFile);
         }
     }
+
+    [Fact]
+    public void ProcessImages_MultipleFiles_ShouldSaveAllOutputs()
+    {
+        var outputDir = Path.Combine(Path.GetTempPath(), $"deface-int-batch-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(outputDir);
+
+        try
+        {
+            var deface = DefaceService(options =>
+            {
+                options.AnonimizationMethod = AnonimizationMethod.GaussianBlur;
+                options.AnonimizationShape = AnonimizationShape.Ellipse;
+            });
+
+            var results = deface.ProcessImages(TestResources.TestResources.PhotosDir, outputDir).ToList();
+
+            results.Count.ShouldBeGreaterThan(0);
+            results.ShouldAllBe(r => File.Exists(r.OutputFile) && new FileInfo(r.OutputFile).Length > 0);
+        }
+        finally
+        {
+            if (Directory.Exists(outputDir))
+            {
+                Directory.Delete(outputDir, recursive: true);
+            }
+        }
+    }
 }

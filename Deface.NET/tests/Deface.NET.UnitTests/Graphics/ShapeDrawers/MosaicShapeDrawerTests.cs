@@ -112,6 +112,24 @@ public class MosaicShapeDrawerTests(SettingsFixture settingsFixture) : ShapeDraw
         actualUniqueColors.ShouldBeLessThan(originalUniqueColors);
     }
 
+    [Theory]
+    [InlineData(AnonimizationShape.Ellipse)]
+    [InlineData(AnonimizationShape.Rectangle)]
+    public void DrawObject_OutOfBoundsBox_ClampsAndDoesNotThrow(AnonimizationShape shape)
+    {
+        WithTestData(shape, (_, frame, drawer) =>
+        {
+            List<DetectedObject> objects =
+            [
+                new(-20, -20, 60, 60, 1, IsResized: true),
+                new(frame.Width - 40, frame.Height - 40, frame.Width + 20, frame.Height + 20, 1, IsResized: true)
+            ];
+
+            var action = () => drawer.Draw(frame, objects);
+            action.ShouldNotThrow();
+        });
+    }
+
     internal override IShapeDrawer GetShapeDrawer(Settings settings)
     {
         return new MosaicShapeDrawer(settings);
